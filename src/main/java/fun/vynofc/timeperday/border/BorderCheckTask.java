@@ -4,48 +4,59 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 
 public class BorderCheckTask implements Runnable {
 
     private final BorderManager borderManager;
+    private final JavaPlugin plugin;
 
-    public BorderCheckTask(BorderManager borderManager) {
+    public BorderCheckTask(BorderManager borderManager, JavaPlugin plugin) {
         this.borderManager = borderManager;
+        this.plugin = plugin;
     }
 
     @Override
     public void run() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            World world = player.getWorld();
-            BorderData border = borderManager.getBorder(world.getName());
-            if (border == null) {
-                continue;
-            }
-
-            if (border.isBypassing(player.getUniqueId())
-                    || player.hasPermission("timeperday.border.bypass.move")) {
-                continue;
-            }
-
-            Location loc = player.getLocation();
-            if (border.isBounding(loc.getX(), loc.getZ())) {
-                continue;
-            }
-
-            BorderWrapType wrapType = border.getWrapType();
-            if (wrapType != BorderWrapType.NONE) {
-                Location wrapped = wrap(border, wrapType, loc);
-                if (wrapped != null) {
-                    player.teleport(wrapped);
-                    continue;
-                }
-            }
-
-            Location spawn = world.getSpawnLocation();
-            spawn.setYaw(loc.getYaw());
-            spawn.setPitch(loc.getPitch());
-            player.teleport(spawn);
+            player.getScheduler().run(plugin, task -> checkPlayer(player), null);
         }
+    }
+
+    private void checkPlayer(Player player) {
+        if (!player.isOnline()) {
+            return;
+        }
+
+        World world = player.getWorld();
+        BorderData border = borderManager.getBorder(world.getName());
+        if (border == null) {
+            return;
+        }
+
+        if (border.isBypassing(player.getUniqueId())
+                || player.hasPermission("timeperday.border.bypass.move")) {
+            return;
+        }
+
+        Location loc = player.getLocation();
+        if (border.isBounding(loc.getX(), loc.getZ())) {
+            return;
+        }
+
+        BorderWrapType wrapType = border.getWrapType();
+        if (wrapType != BorderWrapType.NONE) {
+            Location wrapped = wrap(border, wrapType, loc);
+            if (wrapped != null) {
+                player.teleport(wrapped);
+                return;
+            }
+        }
+
+        Location spawn = world.getSpawnLocation();
+        spawn.setYaw(loc.getYaw());
+        spawn.setPitch(loc.getPitch());
+        player.teleport(spawn);
     }
 
     private Location wrap(BorderData border, BorderWrapType wrapType, Location loc) {
@@ -86,7 +97,6 @@ public class BorderCheckTask implements Runnable {
         } else {
             double halfWidth = border.getRadiusX();
             double halfHeight = border.getRadiusZ();
-            double tan = Math.tan(angle);
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
 

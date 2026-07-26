@@ -28,12 +28,28 @@ warnings:
 # laesst Chunky eine 500x500 Region (16 Chunk-Radius) vor-
 # generieren und schaltet um Mitternacht auf die neue Welt um.
 # 30 Minuten danach wird die alte Welt geloescht.
+#
+# default-border-size: Groesse des automatisch gesetzten WorldBorders
+# (Durchmesser, nicht Radius). Zentrum ist immer 0,0.
+# 1000 = 500 Block Radius in jede Richtung.
 world-regeneration:
   enabled: true
   world-name-prefix: "world_"
   chunk-radius: 16
   chunky-quiet-ms: 500
   default-border-size: 1000
+
+# WorldBorder-Partikel: visuelle Anzeige der Weltgrenze als
+# farbige Partikel-Wand (Redstone-Dust), nur fuer Spieler
+# in Grenznaehe sichtbar.
+# enabled: true/false
+# update-ticks: Wie oft Partikel aktualisiert werden (20 = 1s)
+# view-distance: Sichtweite in Bloecken (Spieler sehen Partikel
+#   nur wenn sie naeher als dieser Wert an der Grenze sind)
+border-particles:
+  enabled: true
+  update-ticks: 20
+  view-distance: 30
 
 # Nachrichten (unterstützt MiniMessage-Format)
 messages:
