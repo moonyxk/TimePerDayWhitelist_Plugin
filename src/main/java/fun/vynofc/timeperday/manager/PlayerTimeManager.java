@@ -41,6 +41,9 @@ public class PlayerTimeManager {
     final ConcurrentHashMap<UUID, Double> totalLevel = new ConcurrentHashMap<>();
     final ConcurrentHashMap<UUID, String> lastKitClaimDate = new ConcurrentHashMap<>();
     final ConcurrentHashMap<UUID, Boolean> showActionBar = new ConcurrentHashMap<>();
+    final ConcurrentHashMap<UUID, Integer> streakCount = new ConcurrentHashMap<>();
+    final ConcurrentHashMap<UUID, String> lastLoginDate = new ConcurrentHashMap<>();
+    final ConcurrentHashMap<UUID, Integer> deathsToday = new ConcurrentHashMap<>();
 
     final java.util.Set<UUID> pendingDayOverReset = ConcurrentHashMap.newKeySet();
 
@@ -48,6 +51,10 @@ public class PlayerTimeManager {
     volatile String currentDate;
     volatile ZoneId resetZoneId;
     volatile NavigableMap<Integer, Map<org.bukkit.Material, Integer>> spawnKits = new TreeMap<>();
+    volatile Integer maxLives = null;
+    volatile boolean streakBonusEnabled = false;
+    volatile double streakBonusLevel = 0.5D;
+    volatile boolean vaultKeepOnDeath = false;
     volatile boolean dirty = false;
 
     long tickCount = 0;
@@ -75,6 +82,9 @@ public class PlayerTimeManager {
         persistenceManager.load();
         tickManager.reloadWarningThresholds();
         worldRegenerationManager.load();
+        reloadMaxLivesFromConfig();
+        reloadStreakBonusFromConfig();
+        reloadVaultKeepOnDeathFromConfig();
         dirty = false;
     }
 
@@ -87,6 +97,7 @@ public class PlayerTimeManager {
         persistenceManager.reload();
         tickManager.reloadWarningThresholds();
         worldRegenerationManager.reload();
+        reloadMaxLivesFromConfig();
     }
 
     public void tickOnlinePlayers() {
@@ -245,6 +256,77 @@ public class PlayerTimeManager {
 
     void reloadDefaultLimitFromConfig() {
         this.defaultLimitSeconds = plugin.getConfig().getLong("default-limit-minutes", 120L) * 60L;
+        reloadMaxLivesFromConfig();
+    }
+
+    void reloadMaxLivesFromConfig() {
+        String raw = plugin.getConfig().getString("max-lives", "aus");
+        if (raw == null || raw.equalsIgnoreCase("aus")) {
+            this.maxLives = null;
+        } else {
+            try {
+                int val = Integer.parseInt(raw);
+                this.maxLives = val > 0 ? val : null;
+            } catch (NumberFormatException e) {
+                this.maxLives = null;
+            }
+        }
+    }
+
+    public Integer getMaxLives() {
+        return maxLives;
+    }
+
+    public boolean isMaxLivesEnabled() {
+        return maxLives != null;
+    }
+
+    public int getDeathsToday(UUID uuid) {
+        return deathsToday.getOrDefault(uuid, 0);
+    }
+
+    public void incrementDeathsToday(UUID uuid) {
+        deathsToday.merge(uuid, 1, Integer::sum);
+        markDirty();
+    }
+
+    public boolean isVaultKeepOnDeathEnabled() {
+        return vaultKeepOnDeath;
+    }
+
+    void reloadStreakBonusFromConfig() {
+        this.streakBonusEnabled = plugin.getConfig().getBoolean("streak-bonus", false);
+        this.streakBonusLevel = plugin.getConfig().getDouble("streak-bonus-level", 0.5D);
+    }
+
+    void reloadVaultKeepOnDeathFromConfig() {
+        this.vaultKeepOnDeath = plugin.getConfig().getBoolean("vault-keep-on-death", false);
+    }
+
+    public boolean isStreakBonusEnabled() {
+        return streakBonusEnabled;
+    }
+
+    public double getStreakBonusLevel() {
+        return streakBonusLevel;
+    }
+
+    public int getStreakCount(UUID uuid) {
+        return streakCount.getOrDefault(uuid, 0);
+    }
+
+    public void setStreakCount(UUID uuid, int count) {
+        streakCount.put(uuid, count);
+        markDirty();
+    }
+
+    public String getLastLoginDate(UUID uuid) {
+        return lastLoginDate.getOrDefault(uuid, "");
+    }
+
+    public void setLastLoginDate(UUID uuid, String date) {
+        lastLoginDate.put(uuid, date);
+        markDirty();
     }
 
     static DateTimeFormatter getDateFormatter() {
