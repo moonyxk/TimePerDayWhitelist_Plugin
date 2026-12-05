@@ -4,6 +4,7 @@ import fun.vynofc.timeperday.border.BorderCheckTask;
 import fun.vynofc.timeperday.border.BorderData;
 import fun.vynofc.timeperday.border.BorderListener;
 import fun.vynofc.timeperday.border.BorderManager;
+import fun.vynofc.timeperday.border.BorderParticleTask;
 import fun.vynofc.timeperday.border.util.BorderColor;
 import fun.vynofc.timeperday.border.util.Particles;
 import fun.vynofc.timeperday.command.TimeCommand;
@@ -78,6 +79,15 @@ public class TimePerDayPlugin extends JavaPlugin {
                 task -> borderCheckTask.run(), 1L, checkInterval);
 
         startBorderVisualizer();
+
+        if (getConfig().getBoolean("border-particles.enabled", true)) {
+            long particleTicks = getConfig().getLong("border-particles.update-ticks", 20L);
+            double viewDistance = getConfig().getDouble("border-particles.view-distance", 30.0);
+            BorderParticleTask particleTask = new BorderParticleTask(borderManager, viewDistance);
+            getServer().getGlobalRegionScheduler().runAtFixedRate(this,
+                    task -> particleTask.run(), 1L, particleTicks);
+            getLogger().info("Border-Partikel aktiviert (Update-Ticks: " + particleTicks + ").");
+        }
 
         getLogger().info("TimePerDayWhitelist aktiviert.");
     }

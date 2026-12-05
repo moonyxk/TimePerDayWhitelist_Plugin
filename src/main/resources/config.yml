@@ -51,6 +51,18 @@ border-options:
   visualizer-range: 8
   visualizer-color: 20A0FF
 
+# WorldBorder-Partikel: visuelle Anzeige der Weltgrenze als
+# farbige Partikel-Wand (Redstone-Dust), nur fuer Spieler
+# in Grenznaehe sichtbar.
+# enabled: true/false
+# update-ticks: Wie oft Partikel aktualisiert werden (20 = 1s)
+# view-distance: Sichtweite in Bloecken (Spieler sehen Partikel
+#   nur wenn sie naeher als dieser Wert an der Grenze sind)
+border-particles:
+  enabled: true
+  update-ticks: 20
+  view-distance: 30
+
 # Nachrichten (unterstützt MiniMessage-Format)
 messages:
   kick-title: "<gradient:#ff6b6b:#ffd166><bold>Spielzeit fuer heute verbraucht</bold></gradient>"
